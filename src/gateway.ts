@@ -36,7 +36,9 @@ Invoices → name MUST be vendor-dd-mon-yy:
   Examples: github, vercel, google, neon, uber-eats, woolworths, comfort-suites, huggingface
   Short brand wins: "Google Cloud" → google (not google-cloud); "Woolworths Group Limited" → woolworths; "Hugging Face Inc" → huggingface
 - NEVER Bill-to / Account billed / customer / email / person
-- NEVER Amex/Visa/Mastercard as vendor
+- NEVER Amex/Visa/Mastercard as vendor for a merchant receipt (use the merchant)
+- EXCEPTION: a card/bank "Statement of Account" issued by the card company itself → vendor = issuer (american-express, not the cardholder)
+- NEVER the user's own name (roey, chasman, roey-ch) as vendor, even if the filename starts with it
 - Delivery apps: vendor = platform (uber-eats), ignore restaurant name
 - Gift-card intermediaries (Prezzee etc.): vendor = the store brand (woolworths), not the intermediary
 - Date selection (critical):
