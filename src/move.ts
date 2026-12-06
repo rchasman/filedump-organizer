@@ -159,3 +159,50 @@ export async function moveClassified(
   await log(`Moved: ${basename(filepath)} -> ${rel}`, false);
   return target;
 }
+
+const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"] as const;
+const MONTH_WORD =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const DATE_LABEL =
+  /(issue date|date of issue|invoice date|receipt date|payment date|date paid|paid on|billing date|statement date|^\s*date\b)/i;
+
+/** Days (as 2-digit strings) in `line` for the given month index + 2-digit year, month-word formats only. */
+function daysInLine(line: string, mon: number, yy: string): string[] {
+  const out: string[] = [];
+  const yearRe = `(?:20)?${yy}`;
+  const mdy = new RegExp(`\\b${MONTH_WORD}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+${yearRe}\\b`, "gi");
+  const dmy = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_WORD}\\.?,?\\s+${yearRe}\\b`, "gi");
+  for (const m of line.matchAll(mdy)) {
+    if (MONTHS.indexOf(m[1]!.slice(0, 3).toLowerCase() as never) === mon) out.push(m[2]!);
+  }
+  for (const m of line.matchAll(dmy)) {
+    if (MONTHS.indexOf(m[2]!.slice(0, 3).toLowerCase() as never) === mon) out.push(m[1]!);
+  }
+  return out
+    .map((d) => Number(d))
+    .filter((d) => d >= 1 && d <= 31)
+    .map((d) => String(d).padStart(2, "0"));
+}
+
+/**
+ * Model sometimes returns vendor-mon-yy (no day). Fill the day from the
+ * extracted text: a labeled issue/receipt/payment date first, else a single
+ * unambiguous day for that month/year. Returns null when it can't be sure.
+ */
+export function fillMissingInvoiceDay(name: string, text: string): string | null {
+  const m = name
+    .toLowerCase()
+    .match(/^([a-z0-9]+(?:-[a-z0-9]+)*)-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)-([0-9]{2})$/);
+  if (!m || !text) return null;
+  const [, vendor, monStr, yy] = m;
+  const mon = MONTHS.indexOf(monStr as never);
+  const lines = text.split(/\r?\n/);
+  for (const line of lines) {
+    if (!DATE_LABEL.test(line)) continue;
+    const days = daysInLine(line, mon, yy!);
+    if (days.length) return `${vendor}-${days[0]}-${monStr}-${yy}`;
+  }
+  const all = new Set(lines.flatMap((l) => daysInLine(l, mon, yy!)));
+  if (all.size === 1) return `${vendor}-${[...all][0]}-${monStr}-${yy}`;
+  return null;
+}

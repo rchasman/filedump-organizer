@@ -17,6 +17,7 @@ import {
   dedupeByHash,
   ensureCategoryFolders,
   log,
+  fillMissingInvoiceDay,
   moveClassified,
 } from "./move.ts";
 import {
@@ -173,6 +174,13 @@ Env:
         `Classified ${filename} → ${result.category}/${result.name} (call ${calls}/${limit})`,
         dryRun,
       );
+      if (result.category === "Invoices") {
+        const filled = fillMissingInvoiceDay(result.name, text);
+        if (filled) {
+          await log(`Filled missing invoice day: ${result.name} → ${filled}`, dryRun);
+          result = { ...result, name: filled };
+        }
+      }
       const dest = await moveClassified(
         filepath,
         result.category,
