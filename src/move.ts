@@ -190,6 +190,8 @@ function daysInLine(line: string, mon: number, yy: string): string[] {
  * unambiguous day for that month/year. Returns null when it can't be sure.
  */
 export function fillMissingInvoiceDay(name: string, text: string): string | null {
+  // Already vendor-dd-mon-yy (e.g. twilio-01-nov-26): don't treat "-01" as part of the vendor.
+  if (validateInvoiceName(name)) return null;
   const m = name
     .toLowerCase()
     .match(/^([a-z0-9]+(?:-[a-z0-9]+)*)-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)-([0-9]{2})$/);
